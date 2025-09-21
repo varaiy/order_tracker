@@ -658,12 +658,7 @@
         let searchDebounceTimer;
 
         function validateCredentials(authToken, userId) {
-            const tokenRegex = /^[0-9a-f]{50}$/i;
             const idRegex = /^\d{9}$/;
-            if (!tokenRegex.test(authToken)) {
-                alert('Invalid Auth Token format. It should be a 50-character hexadecimal string.');
-                return false;
-            }
             if (!idRegex.test(userId)) {
                 alert('Invalid User ID format. It should be a 9-digit number.');
                 return false;

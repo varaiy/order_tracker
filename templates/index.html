@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JioMart Order Tracker - Flask Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1em;
+        }
+
+        .status-badge {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 8px;
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            color: white;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .order-input-container {
+            display: flex;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 10px;
+        }
+
+        .order-input-container .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .add-btn {
+            padding: 8px 15px;
+            background: linear-gradient(135deg, #8e24aa 0%, #7b1fa2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            height: 40px;
+        }
+
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(142, 36, 170, 0.3);
+        }
+
+        .search-section {
+            background: linear-gradient(135deg, #fff3b0 0%, #ffd700 100%);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #ffcc00;
+        }
+
+        .search-section h2 {
+            color: #d4af37;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+            text-align: center;
+        }
+
+        .search-section input {
+            height: 40px;
+        }
+
+        .orders-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            justify-items: center;
+        }
+
+        .order-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            max-width: 300px;
+            width: 100%;
+        }
+
+        .order-card.hidden {
+            display: none;
+        }
+
+        .order-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            border-color: #667eea;
+        }
+
+        .order-card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .order-card-header h3 {
+            margin: 0;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-card-header h3:before {
+            content: '📦';
+            font-size: 1.1em;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .close-btn, .refresh-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover, .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .order-card-content {
+            padding: 15px;
+        }
+
+        .order-loading {
+            text-align: center;
+            padding: 30px 15px;
+            color: #667eea;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-error {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 15px;
+            font-size: 0.9em;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: left 0.5s;
+        }
+
+        button:hover:before {
+            left: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: linear-gradient(135deg, #ccc 0%, #999 100%);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .result-section {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .result-section h3:before {
+            content: '📦';
+            font-size: 1em;
+        }
+
+        .tracking-section h3:before {
+            content: '🚚';
+        }
+
+        .items-section h3:before {
+            content: '🛒';
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.9em;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .detail-value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .tracking-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            position: relative;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+
+        .tracking-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .tracking-item.current {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-left: 4px solid #667eea;
+        }
+
+        .tracking-status {
+            flex: 0 0 120px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .tracking-date {
+            color: #777;
+        }
+
+        .tracking-date.current-badge {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .item-list {
+            list-style: none;
+        }
+
+        .item-list li {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+
+        .item-list li:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            padding-top: 60px;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto 15% auto;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close-modal:hover,
+        .close-modal:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .no-orders {
+            text-align: center;
+            color: #666;
+            margin: 20px 0;
+            font-style: italic;
+        }
+
+        .last-updated {
+            font-size: 0.8em;
+            color: #888;
+            text-align: right;
+            margin-top: 10px;
+        }
+
+        .credentials-section {
+            display: flex;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 10px;
+        }
+
+        .credentials-section .form-group {
+            flex: 1;
+        }
+
+        .edit-btn {
+            padding: 8px 15px;
+            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            height: 40px;
+        }
+
+        .edit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3);
+        }
+
+        .clear-all-btn {
+            padding: 8px 15px;
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            height: 40px;
+            margin-bottom: 10px;
+        }
+
+        .clear-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .orders-container {
+                grid-template-columns: 1fr;
+            }
+
+            .order-input-container {
+                flex-direction: column;
+            }
+
+            .order-input-container .form-group {
+                margin-bottom: 10px;
+            }
+
+            .tracking-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+
+            .tracking-status {
+                flex: none;
+            }
+
+            .credentials-section {
+                flex-direction: column;
+            }
+
+            .credentials-section .form-group {
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛍️ JioMart Order Tracker</h1>
+        <p class="subtitle">Track your JioMart orders in real-time</p>
+        
+        <div class="status-badge">
+            ✅ Flask Backend Active - No CORS Issues!
+        </div>
+
+        <!-- Credentials Fields -->
+        <div class="credentials-section">
+            <div class="form-group">
+                <label for="authToken">Auth Token</label>
+                <input 
+                    type="text" 
+                    id="authToken" 
+                    placeholder="Enter your auth token"
+                    required
+                >
+            </div>
+            <div class="form-group">
+                <label for="userId">User ID</label>
+                <input 
+                    type="text" 
+                    id="userId" 
+                    placeholder="Enter your user ID"
+                    required
+                >
+            </div>
+            <button class="edit-btn" onclick="showCredentialsModal()">Edit</button>
+        </div>
+
+        <!-- Add Orders Fields -->
+        <div class="order-input-container">
+            <div class="form-group">
+                <label for="newOrderIds">Order IDs (one per line)</label>
+                <textarea 
+                    id="newOrderIds" 
+                    rows="2"
+                    placeholder="Enter order IDs"
+                ></textarea>
+            </div>
+            <button type="button" class="add-btn" onclick="addOrder()">Add</button>
+        </div>
+
+        <button class="clear-all-btn" onclick="clearAllOrders()">Clear All Orders</button>
+
+        <!-- Search Section -->
+        <div class="search-section">
+            <h2>🔍 Search Orders</h2>
+            <input 
+                type="text" 
+                id="orderSearch" 
+                placeholder="enter product name"
+                onkeyup="debounceSearchOrders()"
+            >
+        </div>
+
+        <!-- Orders Container -->
+        <div id="ordersContainer" class="orders-container"></div>
+        <p id="noOrdersMessage" class="no-orders hidden">No orders added yet. Add some to start tracking!</p>
+    </div>
+
+    <!-- Credentials Modal -->
+    <div id="credentialsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h2>Enter Your Credentials</h2>
+            <p class="subtitle">These are required to track your orders.</p>
+            <div class="form-group">
+                <label for="modalAuthToken">Auth Token</label>
+                <input 
+                    type="text" 
+                    id="modalAuthToken" 
+                    placeholder="Enter your auth token"
+                    required
+                >
+            </div>
+            <div class="form-group">
+                <label for="modalUserId">User ID</label>
+                <input 
+                    type="text" 
+                    id="modalUserId" 
+                    placeholder="Enter your user ID"
+                    required
+                >
+            </div>
+            <button class="add-btn" style="width:100%; height:auto;" onclick="submitCredentials()">Submit</button>
+        </div>
+    </div>
+
+    <script>
+        let trackedOrders = new Set();
+        let searchDebounceTimer;
+
+        function validateCredentials(authToken, userId) {
+            const tokenRegex = /^[0-9a-f]{50}$/i;
+            const idRegex = /^\d{9}$/;
+            if (!tokenRegex.test(authToken)) {
+                alert('Invalid Auth Token format. It should be a 50-character hexadecimal string.');
+                return false;
+            }
+            if (!idRegex.test(userId)) {
+                alert('Invalid User ID format. It should be a 9-digit number.');
+                return false;
+            }
+            return true;
+        }
+
+        function updateNoOrdersMessage() {
+            const message = document.getElementById('noOrdersMessage');
+            if (trackedOrders.size === 0) {
+                message.classList.remove('hidden');
+            } else {
+                message.classList.add('hidden');
+            }
+        }
+
+        function saveTrackedOrders() {
+            localStorage.setItem('trackedOrders', JSON.stringify([...trackedOrders]));
+        }
+
+        function addOrder() {
+            let authToken = document.getElementById('authToken').value.trim();
+            let userId = document.getElementById('userId').value.trim();
+            const orderIdsInput = document.getElementById('newOrderIds').value.trim();
+            
+            if (!authToken || !userId) {
+                showCredentialsModal();
+                return;
+            }
+            
+            if (!validateCredentials(authToken, userId)) {
+                return;
+            }
+
+            const orderIds = orderIdsInput.split('\n').map(id => id.trim()).filter(id => id !== '' && /^[a-zA-Z0-9]+$/.test(id)); // Basic validation for order ID
+            
+            if (orderIds.length === 0) {
+                alert('Please enter at least one valid Order ID (alphanumeric)');
+                return;
+            }
+            
+            let newOrders = [];
+            for (let orderId of orderIds) {
+                if (trackedOrders.has(orderId)) {
+                    console.log(`Skipping duplicate: ${orderId}`);
+                    continue;
+                }
+                trackedOrders.add(orderId);
+                createOrderCard(orderId);
+                newOrders.push(orderId);
+            }
+            
+            saveTrackedOrders();
+            updateNoOrdersMessage();
+
+            if (newOrders.length > 0) {
+                trackMultipleOrders(newOrders, authToken, userId);
+            }
+            
+            // Clear the input
+            document.getElementById('newOrderIds').value = '';
+        }
+
+        function createOrderCard(orderId) {
+            const ordersContainer = document.getElementById('ordersContainer');
+            const cardId = `card-${orderId}`;
+            
+            const cardHtml = `
+                <div class="order-card" id="${cardId}">
+                    <div class="order-card-header">
+                        <h3>Order: ${orderId}</h3>
+                        <div class="header-buttons">
+                            <button class="refresh-btn" onclick="refreshOrder('${orderId}')" title="Refresh order">↻</button>
+                            <button class="close-btn" onclick="removeOrder('${orderId}')" title="Remove this order">×</button>
+                        </div>
+                    </div>
+                    <div class="order-card-content">
+                        <div class="order-loading">
+                            <div class="spinner"></div>
+                            <div>Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            ordersContainer.insertAdjacentHTML('beforeend', cardHtml);
+        }
+
+        function removeOrder(orderId) {
+            const cardId = `card-${orderId}`;
+            const card = document.getElementById(cardId);
+            if (card) {
+                card.remove();
+                trackedOrders.delete(orderId);
+                saveTrackedOrders();
+                updateNoOrdersMessage();
+            }
+        }
+
+        function clearAllOrders() {
+            if (confirm('Are you sure you want to clear all tracked orders?')) {
+                const ordersContainer = document.getElementById('ordersContainer');
+                ordersContainer.innerHTML = '';
+                trackedOrders.clear();
+                saveTrackedOrders();
+                updateNoOrdersMessage();
+            }
+        }
+
+        function refreshOrder(orderId) {
+            const authToken = document.getElementById('authToken').value.trim();
+            const userId = document.getElementById('userId').value.trim();
+            if (!authToken || !userId) {
+                showCredentialsModal();
+                return;
+            }
+            const card = document.getElementById(`card-${orderId}`);
+            const contentDiv = card.querySelector('.order-card-content');
+            contentDiv.innerHTML = `
+                <div class="order-loading">
+                    <div class="spinner"></div>
+                    <div>Refreshing...</div>
+                </div>
+            `;
+            trackOrder(orderId, authToken, userId);
+        }
+
+        async function trackOrder(orderId, authToken, userId) {
+            const cardId = `card-${orderId}`;
+            const card = document.getElementById(cardId);
+            const contentDiv = card.querySelector('.order-card-content');
+            
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+            try {
+                const response = await fetch('/api/track-multiple-orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        authToken: authToken,
+                        userId: userId,
+                        orderIds: [orderId]
+                    }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Unknown error occurred');
+                }
+                
+                const orderResult = result.results[0];
+                
+                if (orderResult.success) {
+                    displayOrderResult(contentDiv, orderResult.data);
+                } else {
+                    throw new Error(orderResult.error);
+                }
+                
+            } catch (error) {
+                let errorMessage = error.message;
+                if (error.name === 'AbortError') {
+                    errorMessage = 'Request timed out. Please try again.';
+                }
+                contentDiv.innerHTML = `
+                    <div class="order-error">
+                        <strong>Error:</strong> ${errorMessage}
+                        <br><br>
+                        <button onclick="refreshOrder('${orderId}')" 
+                                style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                            Retry
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        async function trackMultipleOrders(orderIds, authToken, userId) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000); // Longer timeout for multiple
+
+            try {
+                const response = await fetch('/api/track-multiple-orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        authToken: authToken,
+                        userId: userId,
+                        orderIds: orderIds
+                    }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Unknown error occurred');
+                }
+                
+                result.results.forEach(orderResult => {
+                    const orderId = orderResult.orderId;
+                    const contentDiv = document.getElementById(`card-${orderId}`)?.querySelector('.order-card-content');
+                    if (!contentDiv) return;
+                    
+                    if (orderResult.success) {
+                        displayOrderResult(contentDiv, orderResult.data);
+                    } else {
+                        contentDiv.innerHTML = `
+                            <div class="order-error">
+                                <strong>Error:</strong> ${orderResult.error}
+                                <br><br>
+                                <button onclick="refreshOrder('${orderId}')" 
+                                        style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                                    Retry
+                                </button>
+                            </div>
+                        `;
+                    }
+                });
+                
+            } catch (error) {
+                let errorMessage = error.message;
+                if (error.name === 'AbortError') {
+                    errorMessage = 'Request timed out. Please try again.';
+                }
+                orderIds.forEach(orderId => {
+                    const contentDiv = document.getElementById(`card-${orderId}`)?.querySelector('.order-card-content');
+                    if (contentDiv) {
+                        contentDiv.innerHTML = `
+                            <div class="order-error">
+                                <strong>Error:</strong> ${errorMessage}
+                                <br><br>
+                                <button onclick="refreshOrder('${orderId}')" 
+                                        style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                                    Retry
+                                </button>
+                            </div>
+                        `;
+                    }
+                });
+            }
+        }
+        
+        function displayOrderResult(contentDiv, data) {
+            if (!data || !data.result || !data.result.orderDetails) {
+                contentDiv.innerHTML = `
+                    <div class="order-error">
+                        <strong>Error:</strong> No details found.
+                    </div>
+                `;
+                return;
+            }
+            
+            const order = data.result.orderDetails;
+            
+            let html = `
+                <div class="result-section">
+                    <h3>Details</h3>
+                    <div class="detail-row">
+                        <span class="detail-label">Status:</span>
+                        <span class="detail-value">${order.orderStatus || 'N/A'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Payment:</span>
+                        <span class="detail-value">${order.paymentMethod || 'N/A'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Amount:</span>
+                        <span class="detail-value">₹${order.totalAmount || 'N/A'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                        <span class="detail-value">${order.delivery_code || 'N/A'}</span>
+                    </div>
+                </div>
+                <div class="result-section tracking-section">
+                    <h3>Tracking</h3>
+            `;
+            
+            const statusMap = ["Ordered", "Under process", "Shipped", "Delivered"];
+            const trackingList = order.orderTracking || [];
+            
+            if (trackingList.length === 0) {
+                html += `<p>No tracking information available.</p>`;
+            } else {
+                statusMap.forEach(status => {
+                    const match = trackingList.find(t => 
+                        t.orderStatus && t.orderStatus.toLowerCase() === status.toLowerCase()
+                    );
+                    
+                    let dateText = 'Pending';
+                    let isCurrent = false;
+                    
+                    if (match) {
+                        dateText = match.orderStatusDate || 'Pending';
+                        if (match.isCurrent) {
+                            isCurrent = true;
+                            dateText += ' ✓';
+                        }
+                    }
+                    
+                    html += `
+                        <div class="tracking-item ${isCurrent ? 'current' : ''}">
+                            <span class="tracking-status">${status}</span>
+                            <span class="tracking-date ${isCurrent ? 'current-badge' : ''}">${dateText}</span>
+                        </div>
+                    `;
+                });
+            }
+            
+            html += `</div>`;
+            
+            if (order.itemDetails && order.itemDetails.length > 0) {
+                html += `
+                    <div class="result-section items-section">
+                        <h3>Items</h3>
+                        <ul class="item-list">
+                `;
+                
+                order.itemDetails.forEach(item => {
+                    html += `<li>${item.productName || 'Unknown'}</li>`;
+                });
+                
+                html += `
+                        </ul>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="result-section items-section">
+                        <h3>Items</h3>
+                        <p>No items found for this order.</p>
+                    </div>
+                `;
+            }
+
+            html += `<p class="last-updated">Last updated: ${new Date().toLocaleString()}</p>`;
+            
+            contentDiv.innerHTML = html;
+        }
+
+        function debounceSearchOrders() {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(searchOrders, 300);
+        }
+
+        function searchOrders() {
+            const input = document.getElementById('orderSearch').value.toLowerCase();
+            const cards = document.querySelectorAll('.order-card');
+
+            cards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                if (text.includes(input)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('credentialsModal').style.display = 'none';
+        }
+
+        function showCredentialsModal() {
+            const currentToken = document.getElementById('authToken').value;
+            const currentUserId = document.getElementById('userId').value;
+            document.getElementById('modalAuthToken').value = currentToken;
+            document.getElementById('modalUserId').value = currentUserId;
+            document.getElementById('credentialsModal').style.display = 'block';
+        }
+
+        function submitCredentials() {
+            const token = document.getElementById('modalAuthToken').value.trim();
+            const userId = document.getElementById('modalUserId').value.trim();
+
+            if (!token || !userId) {
+                alert('Please fill in both fields');
+                return;
+            }
+            
+            if (!validateCredentials(token, userId)) {
+                return;
+            }
+
+            document.getElementById('authToken').value = token;
+            document.getElementById('userId').value = userId;
+
+            closeModal();
+
+            // Refresh all orders with new credentials
+            if (trackedOrders.size > 0) {
+                if (confirm('Credentials updated. Refresh all orders?')) {
+                    const allOrders = [...trackedOrders];
+                    allOrders.forEach(orderId => {
+                        const contentDiv = document.getElementById(`card-${orderId}`)?.querySelector('.order-card-content');
+                        if (contentDiv) {
+                            contentDiv.innerHTML = `
+                                <div class="order-loading">
+                                    <div class="spinner"></div>
+                                    <div>Refreshing...</div>
+                                </div>
+                            `;
+                        }
+                    });
+                    trackMultipleOrders(allOrders, token, userId);
+                }
+            }
+        }
+
+        // Add some CSS for spinner and other missing styles
+        const additionalStyles = `
+            <style>
+                .spinner {
+                    display: inline-block;
+                    width: 30px;
+                    height: 30px;
+                    border: 3px solid rgba(102, 126, 234, 0.3);
+                    border-top-color: #667eea;
+                    border-radius: 50%;
+                    animation: spin 1s linear infinite;
+                    margin-bottom: 8px;
+                }
+
+                @keyframes spin {
+                    to { transform: rotate(360deg); }
+                }
+
+                .error {
+                    background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+                    color: white;
+                    padding: 10px;
+                    border-radius: 10px;
+                    margin-top: 10px;
+                    animation: shake 0.5s;
+                }
+
+                @keyframes shake {
+                    0%, 100% { transform: translateX(0); }
+                    25% { transform: translateX(-10px); }
+                    75% { transform: translateX(10px); }
+                }
+
+                .loading {
+                    text-align: center;
+                    padding: 30px;
+                    color: #667eea;
+                    font-size: 1em;
+                    font-weight: 600;
+                }
+
+                .hidden {
+                    display: none;
+                }
+            </style>
+        `;
+        document.head.insertAdjacentHTML('beforeend', additionalStyles);
+
+        // Auto-load on page load
+        window.addEventListener('load', () => {
+            const storedOrders = JSON.parse(localStorage.getItem('trackedOrders') || '[]');
+            
+            trackedOrders = new Set(storedOrders);
+            storedOrders.forEach(orderId => {
+                createOrderCard(orderId);
+            });
+            updateNoOrdersMessage();
+
+            if (storedOrders.length > 0) {
+                const authToken = document.getElementById('authToken').value.trim();
+                const userId = document.getElementById('userId').value.trim();
+                if (authToken && userId) {
+                    trackMultipleOrders(storedOrders, authToken, userId);
+                } else {
+                    showCredentialsModal();
+                }
+            } else {
+                showCredentialsModal();
+            }
+        });
+    </script>
+</body>
+</html>

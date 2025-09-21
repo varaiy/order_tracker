@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JioMart Order Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: left 0.5s;
+        }
+
+        button:hover:before {
+            left: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: linear-gradient(135deg, #ccc 0%, #999 100%);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .result-container {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .result-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-section h3:before {
+            content: '📦';
+            font-size: 1.2em;
+        }
+
+        .tracking-section h3:before {
+            content: '🚚';
+        }
+
+        .items-section h3:before {
+            content: '🛒';
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .detail-value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .tracking-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .tracking-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .tracking-item.current {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-left: 4px solid #667eea;
+        }
+
+        .tracking-status {
+            flex: 0 0 150px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .tracking-date {
+            color: #777;
+        }
+
+        .tracking-date.current-badge {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .item-list {
+            list-style: none;
+        }
+
+        .item-list li {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            transition: all 0.3s;
+        }
+
+        .item-list li:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .error {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(102, 126, 234, 0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .cors-warning {
+            background: linear-gradient(135deg, #ffd93d 0%, #ffb344 100%);
+            color: #333;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .cors-warning strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛍️ JioMart Order Tracker</h1>
+        <p class="subtitle">Track your JioMart orders in real-time</p>
+        
+        <div class="cors-warning">
+            <strong>ℹ️ CORS Proxy Enabled:</strong>
+            This app uses a CORS proxy to bypass browser restrictions. If the default proxy doesn't work, try selecting a different one from the dropdown below.
+        </div>
+
+        <form id="orderForm">
+            <div class="form-group">
+                <label for="corsProxy">CORS Proxy Service</label>
+                <select id="corsProxy">
+                    <option value="https://corsproxy.io/?">CorsProxy.io (Recommended)</option>
+                    <option value="https://api.allorigins.win/raw?url=">AllOrigins</option>
+                    <option value="https://cors-anywhere.herokuapp.com/">CORS Anywhere (May need activation)</option>
+                    <option value="">No Proxy (Direct - Will fail due to CORS)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="authToken">Auth Token</label>
+                <input 
+                    type="text" 
+                    id="authToken" 
+                    placeholder="Enter your auth token"
+                    value="f007bbdf05e078df59a8a5c247f878ef428fd6771324416465"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="userId">User ID</label>
+                <input 
+                    type="text" 
+                    id="userId" 
+                    placeholder="Enter your user ID"
+                    value="176014347"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="orderId">Order ID</label>
+                <input 
+                    type="text" 
+                    id="orderId" 
+                    placeholder="Enter order ID"
+                    value="17583891021049576W"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="shipmentId">Shipment ID</label>
+                <input 
+                    type="text" 
+                    id="shipmentId" 
+                    placeholder="Enter shipment ID (usually OrderID-01)"
+                    value="17583891021049576W-01"
+                    required
+                >
+            </div>
+
+            <div class="button-container">
+                <button type="submit" id="trackButton">Track Order</button>
+                <button type="button" class="secondary" onclick="clearForm()">Clear Form</button>
+            </div>
+        </form>
+
+        <div id="resultContainer" class="result-container"></div>
+    </div>
+
+    <script>
+        // Add event listener for Enter key on shipmentId field to auto-submit
+        document.getElementById('shipmentId').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('orderForm').dispatchEvent(new Event('submit'));
+            }
+        });
+        document.getElementById('orderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const authToken = document.getElementById('authToken').value;
+            const userId = document.getElementById('userId').value;
+            const orderId = document.getElementById('orderId').value;
+            const shipmentId = document.getElementById('shipmentId').value;
+            
+            const resultContainer = document.getElementById('resultContainer');
+            const trackButton = document.getElementById('trackButton');
+            
+            // Show loading state
+            resultContainer.style.display = 'block';
+            resultContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>Fetching order details...</div>
+                </div>
+            `;
+            trackButton.disabled = true;
+            trackButton.textContent = 'Tracking...';
+            
+            try {
+                // Get selected CORS proxy
+                const corsProxy = document.getElementById('corsProxy').value;
+                const apiUrl = 'https://www.jiomart.com/api/v1/myorders/getorderdetails';
+                const targetUrl = corsProxy ? `${corsProxy}${encodeURIComponent ? encodeURIComponent(apiUrl) : apiUrl}` : apiUrl;
+                
+                // Construct multipart form data
+                const boundary = '----WebKitFormBoundaryuEl7AJPpZ8kLPHF7';
+                const formData = 
+                    `------WebKitFormBoundaryuEl7AJPpZ8kLPHF7\r\n` +
+                    `Content-Disposition: form-data; name="orderId"\r\n\r\n` +
+                    `${orderId}\r\n` +
+                    `------WebKitFormBoundaryuEl7AJPpZ8kLPHF7\r\n` +
+                    `Content-Disposition: form-data; name="shipmentId"\r\n\r\n` +
+                    `${shipmentId}\r\n` +
+                    `------WebKitFormBoundaryuEl7AJPpZ8kLPHF7\r\n` +
+                    `Content-Disposition: form-data; name="channel"\r\n\r\n` +
+                    `oms\r\n` +
+                    `------WebKitFormBoundaryuEl7AJPpZ8kLPHF7\r\n` +
+                    `Content-Disposition: form-data; name="shipmentType"\r\n\r\n` +
+                    `ROMS\r\n` +
+                    `------WebKitFormBoundaryuEl7AJPpZ8kLPHF7--\r\n`;
+                
+                // For corsproxy.io, we don't need to encode the URL
+                const finalUrl = corsProxy === 'https://corsproxy.io/?' ? 
+                    `${corsProxy}${apiUrl}` : targetUrl;
+                
+                const response = await fetch(finalUrl, {
+                    method: 'POST',
+                    headers: {
+                        'accept': 'application/json, text/plain, */*',
+                        'accept-language': 'en-US,en;q=0.9',
+                        'authtoken': authToken,
+                        'cache-control': 'no-cache',
+                        'content-type': `multipart/form-data; boundary=${boundary}`,
+                        'user-agent': 'Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+                        'userid': userId
+                    },
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+                
+            } catch (error) {
+                resultContainer.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                        <br><br>
+                        <strong>Troubleshooting Tips:</strong>
+                        <ul style="margin-top: 10px; margin-left: 20px;">
+                            <li>Try selecting a different CORS proxy from the dropdown</li>
+                            <li>Make sure your auth token and user ID are correct</li>
+                            <li>Check if the order ID and shipment ID are valid</li>
+                            <li>If using CORS Anywhere, visit <a href="https://cors-anywhere.herokuapp.com/corsdemo" target="_blank" style="color: white; text-decoration: underline;">this link</a> to activate it first</li>
+                            <li>Consider using a browser extension like "CORS Unblock" or "Allow CORS"</li>
+                        </ul>
+                    </div>
+                `;
+            } finally {
+                trackButton.disabled = false;
+                trackButton.textContent = 'Track Order';
+            }
+        });
+        
+        function displayResults(data) {
+            const resultContainer = document.getElementById('resultContainer');
+            
+            if (!data || !data.result || !data.result.orderDetails) {
+                resultContainer.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> No order details found.
+                        <br><br>
+                        Possible reasons:
+                        <ul style="margin-top: 10px; margin-left: 20px;">
+                            <li>Invalid or expired auth token</li>
+                            <li>Incorrect order ID or shipment ID</li>
+                            <li>Order not found in the system</li>
+                            <li>Session expired - try logging in to JioMart again to get a fresh token</li>
+                        </ul>
+                    </div>
+                `;
+                return;
+            }
+            
+            const order = data.result.orderDetails;
+            
+            // Order Details Section
+            let html = `
+                <div class="result-section">
+                    <h3>Order Details</h3>
+                    <div class="detail-row">
+                        <span class="detail-label">Status:</span>
+                        <span class="detail-value">${order.orderStatus || 'Not Available'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Payment Mode:</span>
+                        <span class="detail-value">${order.paymentMethod || 'Not Available'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Total Amount:</span>
+                        <span class="detail-value">₹${order.totalAmount || 'Not Available'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Delivery Code:</span>
+                        <span class="detail-value">${order.delivery_code || 'Not Available'}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Order Tracking Section
+            html += `
+                <div class="result-section tracking-section">
+                    <h3>Order Tracking</h3>
+            `;
+            
+            const statusMap = ["Ordered", "Under process", "Shipped", "Delivered"];
+            const trackingList = order.orderTracking || [];
+            
+            statusMap.forEach(status => {
+                const match = trackingList.find(t => 
+                    t.orderStatus && t.orderStatus.toLowerCase() === status.toLowerCase()
+                );
+                
+                let dateText = 'Pending';
+                let isCurrent = false;
+                
+                if (match) {
+                    dateText = match.orderStatusDate || 'Pending';
+                    if (match.isCurrent) {
+                        isCurrent = true;
+                        dateText += ' ✓';
+                    }
+                }
+                
+                html += `
+                    <div class="tracking-item ${isCurrent ? 'current' : ''}">
+                        <span class="tracking-status">${status}</span>
+                        <span class="tracking-date ${isCurrent ? 'current-badge' : ''}">${dateText}</span>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            
+            // Ordered Items Section
+            if (order.itemDetails && order.itemDetails.length > 0) {
+                html += `
+                    <div class="result-section items-section">
+                        <h3>Ordered Items</h3>
+                        <ul class="item-list">
+                `;
+                
+                order.itemDetails.forEach(item => {
+                    html += `<li>${item.productName || 'Unknown Product'}</li>`;
+                });
+                
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            resultContainer.innerHTML = html;
+        }
+        
+        function clearForm() {
+            document.getElementById('orderForm').reset();
+            document.getElementById('resultContainer').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
